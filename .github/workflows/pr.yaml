@@ -64,7 +64,7 @@ jobs:
       - name: Checkout other repo
         uses: actions/checkout@v4
         with:
-          repository: akoidan/hotkey-example-configs
+          repository: akoidan/hotkey-example-configs-nodejs
           token: ${{ secrets.HOTKEY_EXAMPLE_CONFIG }}
           path: examples
 

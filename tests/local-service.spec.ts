@@ -77,7 +77,7 @@ async function getTestModule(configFilePath: string): Promise<TestingModule> {
         provide: ClientService,
         useValue: {
           keyboard: { typeText: jest.fn(), keyPress: jest.fn() },
-          mouse: { mouseMoveHuman: jest.fn(), leftMouseClick: jest.fn(), mouseMoveLeftClick: jest.fn() },
+          mouse: { mouseMoveHuman: jest.fn(), click: jest.fn(), moveLeftClick: jest.fn() },
           window: { focusWindow: jest.fn(), setWindowBounds: jest.fn(), getActiveWindowId: jest.fn() },
           process: { launchExe: jest.fn(), killExeByName: jest.fn(), killExeById: jest.fn(), findPidsByName: jest.fn() },
           monitor: { getMonitors: jest.fn(), monitorInfo: jest.fn(), getMonitorScaleFactor: jest.fn() },
@@ -142,13 +142,13 @@ describe('Logic service', () => {
     });
   });
 
-  it('should execute mouse click remote command', async () => {
+  it('should move and left click at once with mouseMoveLeftClick', async () => {
     const testModule = await getTestModule('config-fixture.jsonc');
     const shortCutService = testModule.get<ShortcutProcessingService>(ShortcutProcessingService);
     const tyrs = testModule.get<ConfigService>(ConfigService);
     const clientService = testModule.get<ClientService>(ClientService);
+    clientService.mouse.moveLeftClick = jest.fn().mockImplementation();
     clientService.mouse.mouseMoveHuman = jest.fn().mockImplementation();
-    const spyMouseClick = jest.spyOn(clientService.mouse, 'mouseMoveHuman');
     await tyrs.parseConfig();
 
     await shortCutService.runShortcut({
@@ -159,19 +159,74 @@ describe('Logic service', () => {
           variables: {
             x: 100,
             y: 200,
-            pixelsPerIteration: 20,
           },
         },
+      ],
+      name: 'Mouse move left click test',
+      shortCut: 'Alt+M',
+    });
+
+    expect(clientService.mouse.moveLeftClick).toHaveBeenCalledWith('this', {x: 100, y: 200});
+    expect(clientService.mouse.mouseMoveHuman).not.toHaveBeenCalled();
+  });
+
+  it('should click the given button with mouseClick', async () => {
+    const testModule = await getTestModule('config-fixture.jsonc');
+    const shortCutService = testModule.get<ShortcutProcessingService>(ShortcutProcessingService);
+    const tyrs = testModule.get<ConfigService>(ConfigService);
+    const clientService = testModule.get<ClientService>(ClientService);
+    clientService.mouse.click = jest.fn().mockImplementation();
+    await tyrs.parseConfig();
+
+    await shortCutService.runShortcut({
+      commands: [
+        {destination: 'this', performOnRemote: 'mouseClick', variables: {button: 'RIGHT'}},
+        {destination: 'this', performOnRemote: 'mouseClick', variables: {button: 'MIDDLE'}},
       ],
       name: 'Mouse click test',
       shortCut: 'Alt+M',
     });
 
-    expect(spyMouseClick).toHaveBeenCalledWith('this', {
-      pixelsPerIteration: 20,
-      x: 100,
-      y: 200
+    expect(clientService.mouse.click).toHaveBeenNthCalledWith(1, 'this', {button: 'RIGHT'});
+    expect(clientService.mouse.click).toHaveBeenNthCalledWith(2, 'this', {button: 'MIDDLE'});
+  });
+
+  it('should left click with mouseClick when button or variables are omitted (zod defaults)', async () => {
+    // goes through config validation, like a real config: defaults come from the schema, not the handler
+    const testModule = await getTestModule('mouse-click.jsonc');
+    const shortCutService = testModule.get<ShortcutProcessingService>(ShortcutProcessingService);
+    const configService = testModule.get<ConfigService>(ConfigService);
+    const clientService = testModule.get<ClientService>(ClientService);
+    clientService.mouse.click = jest.fn().mockImplementation();
+    await configService.parseConfig();
+
+    await shortCutService.runShortcut(configService.getCombinations()[0]);
+
+    expect(clientService.mouse.click).toHaveBeenNthCalledWith(1, 'this', {button: 'LEFT'}); // no variables
+    expect(clientService.mouse.click).toHaveBeenNthCalledWith(2, 'this', {button: 'LEFT'}); // variables: {}
+    expect(clientService.mouse.click).toHaveBeenNthCalledWith(3, 'this', {button: 'RIGHT'});
+    expect(clientService.mouse.click).toHaveBeenCalledTimes(3);
+  });
+
+  it('should pass human movement options of mouseMove to the client', async () => {
+    const testModule = await getTestModule('config-fixture.jsonc');
+    const shortCutService = testModule.get<ShortcutProcessingService>(ShortcutProcessingService);
+    const tyrs = testModule.get<ConfigService>(ConfigService);
+    const clientService = testModule.get<ClientService>(ClientService);
+    clientService.mouse.mouseMoveHuman = jest.fn().mockImplementation();
+    await tyrs.parseConfig();
+    const variables = {
+      x: 10, y: 20, pixelsPerIteration: 5, delayBetweenIterations: 3,
+      destinationRandomX: 2, destinationRandomY: 4, curveIntensity: 0.5, curveIntensityDeviation: 0.1,
+    };
+
+    await shortCutService.runShortcut({
+      commands: [{destination: 'this', performOnRemote: 'mouseMove', variables}],
+      name: 'Mouse move options test',
+      shortCut: 'Alt+M',
     });
+
+    expect(clientService.mouse.mouseMoveHuman).toHaveBeenCalledWith('this', variables);
   });
 
   it('should execute find pids by name remote command', async () => {
@@ -366,8 +421,6 @@ describe('Logic service', () => {
           ]
         },
       ],
-      delayAfter: 0,
-      delayBefore: 200,
       name: 'Tyrs attack each other',
       shortCut: 'Alt+2'
     })
@@ -382,8 +435,8 @@ describe('Logic service', () => {
     const tyrs = testModule.get<ConfigService>(ConfigService);
     const clientService = testModule.get<ClientService>(ClientService);
     clientService.mouse.click = jest.fn().mockImplementation();
-    clientService.mouse.mouseMoveHuman = jest.fn().mockImplementation();
-    const skyMouseMoveClick = jest.spyOn(clientService.mouse, 'mouseMoveHuman');
+    clientService.mouse.moveLeftClick = jest.fn().mockImplementation();
+    const skyMouseMoveClick = jest.spyOn(clientService.mouse, 'moveLeftClick');
     const skyMouseClick = jest.spyOn(clientService.mouse, 'click');
     await tyrs.parseConfig();
     await shortCutService.runShortcut({
@@ -407,16 +460,15 @@ describe('Logic service', () => {
               name: 't2',
               commands: [
                 {
-                  performOnRemote: 'leftMouseClick',
-                  destination: 'that'
+                  performOnRemote: 'mouseClick',
+                  destination: 'that',
+                  variables: {button: 'LEFT'}, // inline combinations skip zod, so no schema defaults here
                 }
               ]
             }
           ]
         }
       ],
-      delayAfter: 0,
-      delayBefore: 200,
       name: 'Tyrs attack each other',
       shortCut: 'Alt+2'
     })
@@ -805,7 +857,7 @@ describe('Logic service', () => {
     });
   });
 
-  it('should not execute command when pause fires while blocked on destination mutex', async () => {
+  it('should not execute command when pause fires while waiting for a transaction', async () => {
     // vibe coded tests to checkk if pausable command that has infinitive loop
     // can be bugged when other commands stack on top of this one and we press unpause
     // but the infinitive loop can be still ran, when abortController is not handled properly
@@ -823,14 +875,12 @@ describe('Logic service', () => {
     const spyKeyPress = jest.spyOn(clientService.keyboard, 'keyPress');
 
     const pausableShortcut = {
-      commands: [{
+      commands: [{transaction: 'this', commands: [{
         destination: 'this',
         performOnRemote: 'keyPress' as const,
         variables: {key: 'a'},
-      }],
+      }]}],
       behaviour: BehaviourEnum.pausable,
-      delayAfter: 0,
-      delayBefore: 0,
       name: 'pausable-mutex-test',
       shortCut: 'Alt+P',
     };
@@ -838,9 +888,7 @@ describe('Logic service', () => {
     // Run a separate stacking shortcut first — it acquires the mutex and holds it
     // because its keyPress mock blocks until we call releaseMutex()
     const blockerPromise = shortCutService.runShortcut({
-      commands: [{destination: 'this', performOnRemote: 'keyPress' as const, variables: {key: 'b'}}],
-      delayAfter: 0,
-      delayBefore: 0,
+      commands: [{transaction: 'this', commands: [{destination: 'this', performOnRemote: 'keyPress' as const, variables: {key: 'b'}}]}],
       name: 'blocker',
       shortCut: 'Alt+B',
     });
@@ -876,8 +924,6 @@ describe('Logic service', () => {
     const keyPress = (key: string) => ({destination: 'this', performOnRemote: 'keyPress' as const, variables: {key}});
     const shortcut = {
       commands: [{shuffle: ShufflePolicy.reverse, commands: [keyPress('a'), keyPress('b'), keyPress('c')]}],
-      delayAfter: 0,
-      delayBefore: 0,
       name: 'shuffle-reverse',
       shortCut: 'Alt+R',
     };
@@ -893,26 +939,21 @@ describe('Logic service', () => {
     expect(shortcut.commands[0].commands.map(c => c.variables.key)).toEqual(['a', 'b', 'c']); // config not mutated
   });
 
-  it('should pass combination delayBefore/delayAfter to commands inside transaction null', async() => {
+  it('delay command waits for the resolved delay', async() => {
     const testModule = await getTestModule('config-fixture.jsonc');
     const shortCutService = testModule.get<ShortcutProcessingService>(ShortcutProcessingService);
     const configService = testModule.get<ConfigService>(ConfigService);
-    const clientService = testModule.get<ClientService>(ClientService);
     const delayService = testModule.get<DelayService>(DelayService);
     await configService.parseConfig();
-    clientService.keyboard.keyPress = jest.fn().mockResolvedValue(undefined);
-    const spyDelay = jest.spyOn(delayService, 'awaitDelay');
+    const spyDelay = jest.spyOn(delayService, 'awaitDelay').mockResolvedValue(undefined);
 
     await shortCutService.runShortcut({
-      commands: [{transaction: null as unknown as string /* schema allows null, type cast says string */, commands: [{destination: 'this', performOnRemote: 'keyPress' as const, variables: {key: 'a'}}]}],
-      delayBefore: 111,
-      delayAfter: 222,
-      name: 'transaction-null-delays',
+      commands: [{assignLocalVariable: 'w', expression: '111'}, {delay: {$ref: 'w'}}],
+      name: 'delay-command',
       shortCut: 'Alt+D',
     });
 
-    expect(spyDelay).toHaveBeenCalledWith(111, undefined, 'before', 'command');
-    expect(spyDelay).toHaveBeenCalledWith(222, undefined, 'after', 'command');
+    expect(spyDelay).toHaveBeenCalledWith(111);
   });
 
   describe('pause (abort) handling', () => {
@@ -947,8 +988,6 @@ describe('Logic service', () => {
           keyPress('after'),
         ],
         behaviour: BehaviourEnum.pausable,
-        delayAfter: 0,
-        delayBefore: 0,
         name: 'pause-in-try',
         shortCut: 'Alt+T',
       };
@@ -977,8 +1016,6 @@ describe('Logic service', () => {
           {destination: 'this', performOnRemote: 'keyPress' as const, variables: {key: 'after'}},
         ],
         behaviour: BehaviourEnum.pausable,
-        delayAfter: 0,
-        delayBefore: 0,
         name: 'pause-in-ping',
         shortCut: 'Alt+G',
       };
@@ -1004,8 +1041,6 @@ describe('Logic service', () => {
           {loop: 'true', commands: [{assignLocalVariable: 'i', expression: 'i + 1'}]},
         ],
         behaviour: BehaviourEnum.pausable,
-        delayAfter: 0,
-        delayBefore: 0,
         name: 'pause-local-loop',
         shortCut: 'Alt+L',
       };

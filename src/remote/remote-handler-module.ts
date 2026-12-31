@@ -7,11 +7,12 @@ import {TypeTextRemoteHandler} from '@/remote/implementation/type-text-remote-ha
 import {KillNameRemoteHandler} from '@/remote/implementation/kill-name-remote-handler';
 import {KillPidRemoteHandler} from '@/remote/implementation/kill-pid-remote-handler';
 import {ConfigModule} from '@/config/config-module';
-import {LeftMouseClickRemoteHandler} from '@/remote/implementation/left-mouse-click-remote-handler';
+import {MouseClickRemoteHandler} from '@/remote/implementation/mouse-click-remote-handler';
 import {Provider} from '@nestjs/common/interfaces/modules/provider.interface';
 import {SemaphorModule} from '@/semaphor/semaphor.module';
 import {RandomModule} from '@/random/random.module';
 import {FocusWindowRemoteHandler} from '@/remote/implementation/focus-window-remote-handler';
+import {FocusProcessWindowRemoteHandler} from '@/remote/implementation/focus-process-window-remote-handler';
 import {CommandRemoteHandler} from '@/remote/command-remote-handler';
 import {SetWindowBoundsRemoteHandler} from '@/remote/implementation/set-window-bounds-remote-handler.service';
 import {MouseMoveRemoteHandler} from '@/remote/implementation/mouse-move-remote-handler';
@@ -27,8 +28,9 @@ const handlers =[
   TypeTextRemoteHandler,
   KillNameRemoteHandler,
   KillPidRemoteHandler,
-  LeftMouseClickRemoteHandler,
+  MouseClickRemoteHandler,
   FocusWindowRemoteHandler,
+  FocusProcessWindowRemoteHandler,
   SetWindowBoundsRemoteHandler,
 ];
 

@@ -14,12 +14,12 @@ import {
   typeTextRemoteCommandVariableSchema,
 } from '@/config/types/remote/keyboard-commands-schema';
 import {
-  leftMouseClickRemoteCommandSchema,
   mouseClickRemoteCommandSchema, mouseClickRemoteCommandVariablesSchema,
   mouseCommandsSchema,
   mouseMoveClickRemoteCommandSchema,
   mouseMoveClickRemoteCommandVariableSchema,
   mouseMoveRemoteCommandSchema,
+  mouseMoveRemoteCommandVariableSchema,
 } from '@/config/types/remote/mouse-commands-schema';
 import {
   killExeByNameRemoteCommandSchema,
@@ -52,6 +52,7 @@ import {
   macroDefinitionVariablesDescriptionSchema,
   macroDefinitionVariableValueSchema,
   printLocalCommandSchema,
+  delayLocalCommandSchema,
   reloadConfigLocalCommandSchema,
   reloadVariablesLocalCommandSchema,
   promptConfigLocalCommandSchema,
@@ -147,6 +148,7 @@ export {
   behaviourObjectSchema,
   ifLocalCommandSchema,
   printLocalCommandSchema,
+  delayLocalCommandSchema,
   getInfoCommandSchema,
   windowPropertiesSchema,
   shortcutSchema,
@@ -154,7 +156,6 @@ export {
   variablesSchema,
   macroDefinitionVariableValueSchema,
   keyPressRemoteCommandSchema,
-  leftMouseClickRemoteCommandSchema,
   mouseMoveClickRemoteCommandSchema,
   launchExeRemoteCommandSchema,
   focusProcessWindowRemoteCommandSchema,
@@ -180,6 +181,7 @@ export {
   promptConfigLocalCommandSchema,
   typeTextRemoteCommandVariableSchema,
   mouseMoveClickRemoteCommandVariableSchema,
+  mouseMoveRemoteCommandVariableSchema,
   killExeByNameRemoteCommandVariableSchema,
   killExeByPidRemoteCommandVariableSchema,
   launchExeRemoteCommandVariableSchema,

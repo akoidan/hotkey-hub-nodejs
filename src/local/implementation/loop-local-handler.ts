@@ -1,5 +1,5 @@
 import {Injectable, Logger} from '@nestjs/common';
-import {BaseLocalHandler} from '@/local/base-local-handler';
+import {BaseLocalHandler, ExecuteOptions} from '@/local/base-local-handler';
 import {LoopLocalCommand} from '@/config/types/local/local-commands';
 import {UnknownCommand} from '@/config/types/commands';
 import clc from 'cli-color';
@@ -22,10 +22,13 @@ export class LoopLocalHandler extends BaseLocalHandler {
 
   async execute(
     comb: LoopLocalCommand,
-    combDelayAfter: undefined | number,
-    combDelayBefore: undefined | number,
-    tId: string | undefined |null,
+    options: ExecuteOptions,
   ): Promise<void> {
+    if (!comb.commands?.length || comb.loop === 0) {
+      // nothing to repeat: an infinite loop over no commands never gives control back and freezes the app
+      this.logger.debug('Loop has no commands or 0 iterations, skipping');
+      return;
+    }
     let i = 0;
     // eslint-disable-next-line no-constant-condition
     while (true) {
@@ -49,7 +52,7 @@ export class LoopLocalHandler extends BaseLocalHandler {
       await this.sempahoreService.spawnPromiseChild(`l=${String(i)}`, async() => {
         for (const command of comb.commands!) {
           await this.sempahoreService.spawnPromiseChild(`c=${String(j)}`, async() => {
-            await this.startChain.handle(command, undefined, undefined, tId);
+            await this.startChain.handle(command, options);
           });
           j++;
         }
