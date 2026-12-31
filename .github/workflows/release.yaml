@@ -195,7 +195,7 @@ jobs:
           DEBEMAIL: "deathangel908@gmail.com"
           DEBFULLNAME: "Andrew Koidan"
         run: |
-          url="https://github.com/akoidan/hotkey-hub"
+          url="https://github.com/akoidan/hotkey-hub-nodejs"
           tag="${{ github.event.release.tag_name }}"
 
           wget -q "${url}/releases/download/${tag}/hotkey-hub.elf"

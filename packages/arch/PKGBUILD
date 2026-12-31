@@ -5,7 +5,7 @@ tag=UNSET
 pkgrel=1
 pkgdesc="Allows to control remote PC (mouse/windows/keyboard/processses) using hotkeys on this pc"
 arch=('x86_64')
-url="https://github.com/akoidan/hotkey-hub"
+url="https://github.com/akoidan/hotkey-hub-nodejs"
 license=('MIT')
 depends=(
   gcc-libs
