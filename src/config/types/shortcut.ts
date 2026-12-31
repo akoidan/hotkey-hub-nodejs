@@ -76,7 +76,7 @@ const shortcutsSchema = z.array(shortcutSchema)
         ctx.addIssue({
           code: 'custom',
           path: ['shortcut', i],
-          message: `Shortcut ${value.shortCut} already exists at index ${shortCuts.get(value.shortCut)}`,
+          message: `Shortcut ${value.shortCut} already exists at index ${shortCuts.get(value.shortCut.toLowerCase())}`,
         });
       }
       shortCuts.set(value.shortCut.toLowerCase(), i);
